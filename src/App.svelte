@@ -6,6 +6,8 @@
   import ConfirmDialog from "./lib/components/ui/ConfirmDialog.svelte";
   import SaisieDialog from "./lib/components/ui/SaisieDialog.svelte";
   import CommandPalette from "./lib/components/ui/CommandPalette.svelte";
+  import FenetreProfil from "./lib/components/layout/FenetreProfil.svelte";
+  import { choixDeProfilOuvert } from "./lib/stores/profil";
   import { signalerErreur } from "./lib/stores/errors";
   import { loadProjects } from "./lib/stores/projects";
   import { langueImposee } from "./lib/api/workspace";
@@ -107,6 +109,7 @@
   <Toast />
   <ConfirmDialog />
   <SaisieDialog />
+  {#if $choixDeProfilOuvert}<FenetreProfil />{/if}
   <CommandPalette />
 </div>
 
