@@ -180,10 +180,10 @@ fn traiter_poussee(contexte: &Contexte, pousse: Pousse) {
         Pousse::Sortie { id, octets } | Pousse::Redessin { id, octets } => {
             emettre_la_sortie(contexte, id, &octets)
         }
-        Pousse::PressePapier { id, texte } => {
-            if let Err(e) = crate::poser_presse_papier(texte) {
-                journaliser("terminal.pressePapier", &format!("terminal {id} : {e}"));
-            }
+        // Pose par la coquille (Electron), qui tient le presse-papiers de la fenetre : voir
+        // `set_clipboard` dans `coquille/main.js`.
+        Pousse::PressePapier { texte, .. } => {
+            contexte.emetteur.emettre("presse_papier", serde_json::json!(texte));
         }
         Pousse::Fini { id } => {
             let _ = contexte.db.delete_terminal_row(id);

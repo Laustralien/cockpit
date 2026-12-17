@@ -9,7 +9,7 @@
 // **CE QUI NE CHANGE PAS.** Le service de terminaux reste le binaire Rust, detache, avec son
 // protocole binaire a lui. Il ne sait pas qui l'affiche et n'a pas a le savoir.
 
-const { app, BrowserWindow, Menu, protocol, net, shell, ipcMain, dialog, session } = require('electron')
+const { app, BrowserWindow, Menu, protocol, net, shell, ipcMain, dialog, session, clipboard } = require('electron')
 const fs = require('node:fs')
 const profils = require('./profils')
 const path = require('node:path')
@@ -334,6 +334,15 @@ function traiterDansLaCoquille(commande, arguments_, entree) {
       fenetre.webContents.setZoomFactor(arguments_.factor)
       return { traite: true, valeur: null }
     }
+    // **LE PRESSE-PAPIERS EST CELUI D'ELECTRON, PAS CELUI DU BACKEND.** Le backend (arboard)
+    // n'a pas de fenetre : sous GNOME Wayland il passe par X11, et le texte copie
+    // n'arrivait pas aux autres applications alors que « Copie » s'affichait (signale le
+    // 2026-12-17). Electron parle au compositeur avec la fenetre de l'application.
+    case 'set_clipboard':
+      clipboard.writeText(String(arguments_.text ?? ''))
+      return { traite: true, valeur: null }
+    case 'get_clipboard':
+      return { traite: true, valeur: clipboard.readText() }
     case 'coquille:version':
       // `app.getVersion()` et non un `require` du package.json parent : celui-ci n'est
       // PAS dans le paquet, et l'appel echouait des le demarrage de l'AppImage alors
@@ -403,7 +412,11 @@ function brancherLePont(entree) {
   // Ce que le backend pousse de lui-meme (sortie de terminal, fin de processus) emprunte
   // le meme chemin qu'un evenement emis dans la coquille : l'interface ne voit pas la
   // difference, et n'a pas a la voir.
-  backend.surEvenement = (nom, charge) => pousserEvenement(nom, charge, entree)
+  backend.surEvenement = (nom, charge) => {
+    // OSC 52 d'un terminal : meme presse-papiers que `set_clipboard`, voir plus haut.
+    if (nom === 'presse_papier') return clipboard.writeText(String(charge ?? ''))
+    pousserEvenement(nom, charge, entree)
+  }
   // **ON TAIT LE BACKEND DES QUE LA FENETRE PART, ET PAS SEULEMENT AU MOMENT D'ENVOYER.**
   // La garde de `pousserEvenement` protege ce chemin-la ; celle-ci protege TOUS ceux qu'on
   // ajouterait ensuite, parce que le backend n'a alors plus personne a qui parler. `close`

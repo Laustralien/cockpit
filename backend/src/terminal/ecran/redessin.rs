@@ -519,9 +519,27 @@ impl Redessin<'_> {
     /// voir ou l'on etait (signale le 2026-09-14). Un REDESSIN, lui, reste fidele : il
     /// rebranche une session VIVANTE, ou vim ou un agent a pu masquer le curseur a l'instant
     /// meme, et l'ecrire visible le ferait apparaitre au milieu de leur interface.
+    ///
+    /// **UNE PHOTO NE TRANSMET PAS NON PLUS LES MODES D'UN PROGRAMME** (souris, focus, touches
+    /// applicatives) : meme raison, le shell neuf ne les retirera jamais. Apres un redemarrage
+    /// du poste, chaque mouvement de souris s'affichait en caracteres (signale le 2026-12-17).
+    /// Un agent repris les repose lui-meme.
     fn modes(&mut self, pour_photo: bool) {
-        let actuels = *self.ecran.term().mode();
+        let mut actuels = *self.ecran.term().mode();
         let defaut = TermMode::default();
+        if pour_photo {
+            actuels.remove(
+                TermMode::MOUSE_MODE
+                    | TermMode::UTF8_MOUSE
+                    | TermMode::SGR_MOUSE
+                    | TermMode::FOCUS_IN_OUT
+                    | TermMode::APP_CURSOR
+                    | TermMode::APP_KEYPAD
+                    | TermMode::ALTERNATE_SCROLL
+                    | TermMode::BRACKETED_PASTE,
+            );
+            actuels.insert(defaut & (TermMode::ALTERNATE_SCROLL | TermMode::BRACKETED_PASTE));
+        }
 
         // L'ordre des modes souris n'est pas libre : chacun des trois EFFACE les deux
         // autres quand on le pose (`MOUSE_MODE` est retire d'abord). Ils sont donc

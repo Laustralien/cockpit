@@ -623,3 +623,26 @@ fn un_redessin_reste_fidele_au_curseur_masque() {
     let dessin = String::from_utf8_lossy(&ecran.redessiner()).to_string();
     assert!(dessin.contains("\x1b[?25l"), "le redessin restitue l'etat reel : {dessin:?}");
 }
+
+/// **UNE PHOTO NE TRANSMET PAS LES MODES D'UN PROGRAMME.** Souris, focus, touches
+/// applicatives : c'est l'agent (claude, vim) qui les pose et les retire. Le shell NEUF qui
+/// repart derriere une restauration ne les retirera jamais : chaque mouvement de souris
+/// s'affichait en caracteres apres un redemarrage du poste (signale le 2026-12-17).
+#[test]
+fn une_photo_ne_transmet_pas_les_modes_d_un_programme() {
+    let ecran = ecran_avale(b"\x1b[?1003h\x1b[?1006h\x1b[?1004h\x1b[?1h\x1b=bonjour");
+    let relu = ecran_avale(&ecran.photographier());
+    use alacritty_terminal::term::TermMode;
+    for (bit, nom) in [
+        (TermMode::MOUSE_MODE, "souris"),
+        (TermMode::SGR_MOUSE, "souris SGR"),
+        (TermMode::FOCUS_IN_OUT, "focus"),
+        (TermMode::APP_CURSOR, "fleches applicatives"),
+        (TermMode::APP_KEYPAD, "pave applicatif"),
+    ] {
+        assert!(!relu.term().mode().intersects(bit), "la photo transmet le mode {nom}");
+    }
+    // Le redessin d'une session vivante, lui, reste fidele.
+    let redessin = String::from_utf8_lossy(&ecran.redessiner()).to_string();
+    assert!(redessin.contains("\x1b[?1003h"), "le redessin doit garder la souris");
+}
