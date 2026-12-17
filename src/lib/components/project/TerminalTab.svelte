@@ -845,6 +845,14 @@
       // recherche affichait « You must set the allowProposedApi option to true »).
       allowProposedApi: true,
       theme: XTERM_THEMES[$themeBase],
+      // Liens OSC 8 (ceux de claude, `ls --hyperlink`) : sans ce gestionnaire, xterm.js
+      // demande une confirmation « This link could potentially be dangerous » a chaque
+      // clic. Meme regle que les liens detectes plus bas : Ctrl+clic (ou Cmd) ouvre.
+      linkHandler: {
+        activate: (event, uri) => {
+          if (event.ctrlKey || event.metaKey) openUrl(uri).catch((e) => notify(String(e)));
+        },
+      },
     });
     const fit = new FitAddon();
     term.loadAddon(fit);
